@@ -1,65 +1,448 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Spider-Man Cinematic Scene</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0; width: 100%; height: 100%;
-      background: #03050a; overflow: hidden;
-    }
-    body {
-      display: grid; place-items: center;
-      font-family: Arial, sans-serif;
-    }
-    .cinema {
-      position: relative;
-      width: 100vw; height: 100vh;
-      display: grid; place-items: center;
-      background: radial-gradient(ellipse, #15202e, #03050a 72%);
-    }
-    video {
-      width: 100%; height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-    .play {
-      position: absolute; inset: auto 0 24px;
-      margin: auto; width: fit-content;
-      border: 1px solid #ffffff80; border-radius: 30px;
-      padding: 11px 20px; color: white;
-      background: #101827bb; cursor: pointer;
-      backdrop-filter: blur(8px);
-      letter-spacing: .08em; font-size: 12px;
-    }
-    .play.hidden { opacity: 0; pointer-events: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spider-Man | Saving Gwen</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  overflow: hidden;
+  background: #030611;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.overlay {
+  position: fixed;
+  top: 35px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.overlay h1 {
+  font-size: clamp(25px, 5vw, 52px);
+  letter-spacing: 5px;
+  text-shadow: 0 0 20px #e21b3c;
+}
+
+.overlay p {
+  margin-top: 10px;
+  color: #b8c6e5;
+  letter-spacing: 4px;
+  font-size: 11px;
+}
+
+button {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 27px;
+  border: 1px solid #e52c52;
+  border-radius: 30px;
+  color: white;
+  background: #e21b3c;
+  font-weight: bold;
+  letter-spacing: 2px;
+  cursor: pointer;
+  z-index: 3;
+  box-shadow: 0 0 20px #e21b3c77;
+}
+
+button:hover { background: #ff365f; }
+</style>
 </head>
+
 <body>
-  <main class="cinema">
-    <video id="scene" autoplay muted playsinline loop controls>
-      <source src="video2.mp4" type="video/mp4">
-      Your browser does not support HTML video.
-    </video>
-    <button class="play" id="playButton" type="button">▶ PLAY SCENE</button>
-  </main>
-  <script>
-    const video = document.getElementById('scene');
-    const button = document.getElementById('playButton');
-    button.addEventListener('click', async () => {
-      try {
-        video.muted = false;
-        await video.play();
-        button.classList.add('hidden');
-      } catch (e) {
-        video.muted = true;
-        await video.play();
+
+<div class="overlay">
+  <h1>THE AMAZING SPIDER-MAN</h1>
+  <p>A MOMENT BEFORE THE FALL</p>
+</div>
+
+<canvas id="scene"></canvas>
+<button id="replay">REPLAY SCENE ↻</button>
+
+<script>
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+
+let W, H, scale, startTime = performance.now();
+let stars = [];
+let particles = [];
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scale = Math.min(W / 1000, H / 700);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function random(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+stars = Array.from({length: 110}, () => ({
+  x: Math.random() * 1000,
+  y: Math.random() * 700,
+  r: random(0.5, 2),
+  a: random(0.2, 0.9)
+}));
+
+particles = Array.from({length: 45}, () => ({
+  x: random(0, 1000),
+  y: random(0, 700),
+  s: random(1, 3),
+  speed: random(10, 40)
+}));
+
+function background(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, 700);
+  g.addColorStop(0, "#080d25");
+  g.addColorStop(0.55, "#17213f");
+  g.addColorStop(1, "#060a17");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1000, 700);
+
+  // Moon
+  ctx.shadowBlur = 35;
+  ctx.shadowColor = "#b8d5ff";
+  ctx.fillStyle = "#dbe7ff";
+  ctx.beginPath();
+  ctx.arc(790, 135, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Stars
+  stars.forEach(s => {
+    ctx.globalAlpha = s.a * (0.7 + Math.sin(t * 2 + s.x) * 0.2);
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Buildings
+  for (let layer = 0; layer < 3; layer++) {
+    const base = 470 + layer * 65;
+    const width = 35 + layer * 13;
+    for (let i = 0; i < 25; i++) {
+      const x = i * width - 25;
+      const height = 90 + ((i * 71 + layer * 37) % 180);
+      ctx.fillStyle = ["#10182c", "#0b1325", "#080e1d"][layer];
+      ctx.fillRect(x, base - height, width - 4, height + 250);
+
+      for (let wx = x + 8; wx < x + width - 8; wx += 13) {
+        for (let wy = base - height + 15; wy < base; wy += 19) {
+          ctx.fillStyle = Math.sin(wx * wy) > 0.2
+            ? "#8cb9e9"
+            : "#26334d";
+          ctx.globalAlpha = 0.55;
+          ctx.fillRect(wx, wy, 4, 7);
+        }
       }
-    });
-    video.addEventListener('play', () => button.classList.add('hidden'));
-    video.addEventListener('pause', () => button.classList.remove('hidden'));
-  </script>
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Atmospheric glow
+  const glow = ctx.createRadialGradient(500, 350, 20, 500, 350, 430);
+  glow.addColorStop(0, "#263f7130");
+  glow.addColorStop(1, "#00000000");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1000, 700);
+}
+
+function line(x1, y1, x2, y2, color, width) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function drawSpiderMan(x, y, rotation, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+
+  // Legs
+  line(-8, 25, -28, 65, "#092d69", 17);
+  line(-28, 65, -42, 88, "#e62942", 12);
+  line(8, 25, 25, 58, "#092d69", 17);
+  line(25, 58, 45, 80, "#e62942", 12);
+
+  // Body
+  const body = ctx.createLinearGradient(-25, -20, 25, 35);
+  body.addColorStop(0, "#f34a55");
+  body.addColorStop(1, "#a50929");
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-19, -24);
+  ctx.lineTo(19, -24);
+  ctx.lineTo(25, 25);
+  ctx.lineTo(-23, 25);
+  ctx.closePath();
+  ctx.fill();
+
+  // Blue sides
+  ctx.fillStyle = "#103d85";
+  ctx.fillRect(-23, -8, 8, 30);
+  ctx.fillRect(15, -8, 8, 30);
+
+  // Arms reaching toward Gwen
+  line(15, -16, 46, -32, "#e52b43", 13);
+  line(46, -32, 64, -18, "#e52b43", 11);
+  line(-15, -16, -37, -1, "#103d85", 13);
+
+  // Gloves
+  ctx.fillStyle = "#e52b43";
+  ctx.beginPath();
+  ctx.arc(64, -18, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = "#dc233e";
+  ctx.beginPath();
+  ctx.ellipse(0, -42, 20, 23, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mask eyes
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.ellipse(-8, -44, 6, 3.5, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(8, -44, 6, 3.5, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Web pattern on mask
+  ctx.strokeStyle = "#710d25";
+  ctx.lineWidth = 0.8;
+  for (let i = -12; i <= 12; i += 6) {
+    line(i, -59, i * 0.7, -25, "#8e102c", 0.6);
+  }
+
+  // Spider emblem
+  ctx.strokeStyle = "#111";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(-5, -1);
+  ctx.lineTo(0, 5);
+  ctx.lineTo(5, -1);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawGwen(x, y, rotation, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+
+  // Legs
+  line(-8, 24, -24, 59, "#e9edf6", 14);
+  line(-24, 59, -34, 77, "#252c4b", 10);
+  line(8, 24, 24, 55, "#e9edf6", 14);
+  line(24, 55, 39, 73, "#252c4b", 10);
+
+  // Body
+  const suit = ctx.createLinearGradient(-20, -15, 20, 35);
+  suit.addColorStop(0, "#ffffff");
+  suit.addColorStop(1, "#b9c9df");
+  ctx.fillStyle = suit;
+  ctx.beginPath();
+  ctx.moveTo(-18, -20);
+  ctx.lineTo(18, -20);
+  ctx.lineTo(23, 26);
+  ctx.lineTo(-20, 26);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pink details
+  ctx.fillStyle = "#ec6ba4";
+  ctx.beginPath();
+  ctx.moveTo(-18, -14);
+  ctx.lineTo(-10, 3);
+  ctx.lineTo(-16, 24);
+  ctx.lineTo(-21, 20);
+  ctx.fill();
+
+  // Arms
+  line(-14, -13, -38, -26, "#f1f3f8", 12);
+  line(14, -13, 39, -22, "#f1f3f8", 12);
+  line(39, -22, 50, -12, "#ec6ba4", 9);
+
+  // Hood
+  ctx.fillStyle = "#f5f5fb";
+  ctx.beginPath();
+  ctx.ellipse(0, -45, 26, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pink inside hood
+  ctx.fillStyle = "#e66a9d";
+  ctx.beginPath();
+  ctx.ellipse(0, -44, 17, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Face
+  ctx.fillStyle = "#e5bcae";
+  ctx.beginPath();
+  ctx.ellipse(0, -42, 12, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = "#28334b";
+  ctx.beginPath();
+  ctx.ellipse(-5, -44, 2, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, -44, 2, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawWeb(t, x, y) {
+  ctx.save();
+  ctx.strokeStyle = "#e6efff";
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = "#9acaff";
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(500, -20);
+  ctx.quadraticCurveTo(480, 100, x, y);
+  ctx.stroke();
+
+  // Web strands
+  for (let i = 0; i < 5; i++) {
+    ctx.globalAlpha = 0.3;
+    ctx.beginPath();
+    ctx.moveTo(500, -20);
+    ctx.lineTo(x + i * 5, y + i * 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawParticles(t) {
+  particles.forEach(p => {
+    const y = (p.y - t * p.speed + 800) % 800;
+    ctx.globalAlpha = 0.3 + Math.sin(t + p.x) * 0.2;
+    ctx.fillStyle = "#a9d8ff";
+    ctx.beginPath();
+    ctx.arc(p.x, y, p.s, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function ease(v) {
+  return v * v * (3 - 2 * v);
+}
+
+function render(now) {
+  const t = (now - startTime) / 1000;
+  const phase = (t % 10) / 10;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate((W - 1000 * scale) / 2, (H - 700 * scale) / 2);
+  ctx.scale(scale, scale);
+
+  background(t);
+  drawParticles(t);
+
+  let sx, sy, gx, gy, sr, gr;
+
+  if (phase < 0.42) {
+    // Gwen falling
+    const p = ease(phase / 0.42);
+    gx = 720 - p * 210;
+    gy = 100 + p * 310;
+    gr = 0.25 + p * 0.4;
+
+    // Spider-Man swings in
+    const q = ease(phase / 0.42);
+    sx = 80 + q * 310;
+    sy = 530 - q * 90;
+    sr = -0.3 + Math.sin(t * 3) * 0.1;
+
+    drawWeb(t, sx, sy - 40);
+    drawGwen(gx, gy, gr, t);
+    drawSpiderMan(sx, sy, sr, t);
+
+  } else if (phase < 0.58) {
+    // The catch moment
+    const p = ease((phase - 0.42) / 0.16);
+    sx = 390 + p * 20;
+    sy = 440 - p * 15;
+    gx = 510 - p * 45;
+    gy = 405 - p * 10;
+    sr = -0.1;
+    gr = 1.0 - p * 0.3;
+
+    drawWeb(t, sx, sy - 40);
+    drawSpiderMan(sx, sy, sr, t);
+    drawGwen(gx, gy, gr, t);
+
+    // Cinematic flash
+    ctx.fillStyle = `rgba(200,225,255,${0.16 * (1-p)})`;
+    ctx.fillRect(0, 0, 1000, 700);
+
+  } else {
+    // Spider-Man holds Gwen and swings away
+    const p = ease((phase - 0.58) / 0.42);
+    sx = 410 + p * 340;
+    sy = 430 - p * 220;
+    gx = 500 + p * 340;
+    gy = 390 - p * 210;
+    sr = -0.15;
+    gr = 0.9;
+
+    drawWeb(t, sx, sy - 40);
+    drawSpiderMan(sx, sy, sr, t);
+    drawGwen(gx, gy, gr, t);
+  }
+
+  // Cinematic vignette
+  const vignette = ctx.createRadialGradient(500, 350, 180, 500, 350, 620);
+  vignette.addColorStop(0, "transparent");
+  vignette.addColorStop(1, "#000814cc");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, 1000, 700);
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+document.getElementById("replay").addEventListener("click", () => {
+  startTime = performance.now();
+});
+
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") startTime = performance.now();
+});
+
+requestAnimationFrame(render);
+</script>
 </body>
 </html>
